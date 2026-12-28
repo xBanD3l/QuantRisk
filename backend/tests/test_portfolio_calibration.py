@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from dataclasses import replace
 
 from backend.app.services.calibration import evaluate_record, performance_summary, trading_days_between
 from backend.app.services.data import _synthetic_history
@@ -53,8 +54,10 @@ def test_trading_days_between_weekdays():
     assert trading_days_between(date(2024, 1, 1), date(2024, 1, 8)) == 5
 
 
-def test_evaluate_record_for_mature_forecast():
-    bars = _synthetic_history("EVAL", 500)
+def test_evaluate_record_for_mature_forecast(monkeypatch):
+    # Stand-in for downloaded history: calibration ignores made-up prices.
+    bars = [replace(bar, synthetic=False) for bar in _synthetic_history("EVAL", 500)]
+    monkeypatch.setattr("backend.app.services.calibration.download_market_data", lambda ticker: bars)
     start = bars[200].date
     realized = realized_horizon_return(bars, start, 20)
     assert realized is not None
