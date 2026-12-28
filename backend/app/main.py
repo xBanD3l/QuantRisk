@@ -141,8 +141,8 @@ def methodology(model: str) -> ModelMethodology:
 
 
 @app.get("/api/forecasts")
-def forecasts(user_id: str | None = Depends(get_user_id)) -> list[dict]:
-    return list_analyses(user_id=user_id)
+def forecasts(user_id: str = Depends(require_user_id)) -> list[dict]:
+    return list_analyses(user_id)
 
 
 @app.post("/api/forecasts/calibrate", response_model=CalibrationSummary)
