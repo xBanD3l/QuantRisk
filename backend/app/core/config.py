@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 
 class Settings(BaseModel):
-    app_name: str = "Quant Committee AI"
+    app_name: str = "QuantRisk"
     data_dir: Path = Path(__file__).resolve().parents[2] / "data"
     report_dir: Path = Path(__file__).resolve().parents[2] / "reports"
     cors_origins: list[str] = [
