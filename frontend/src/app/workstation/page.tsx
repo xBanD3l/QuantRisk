@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { AnalysisWorkstation } from "@/components/analysis-workstation";
 
 export default function WorkstationPage() {
-  return <AnalysisWorkstation />;
+  return (
+    <Suspense>
+      <AnalysisWorkstation />
+    </Suspense>
+  );
 }
