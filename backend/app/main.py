@@ -146,7 +146,7 @@ def forecasts(user_id: str = Depends(require_user_id)) -> list[dict]:
 
 
 @app.post("/api/forecasts/calibrate", response_model=CalibrationSummary)
-def calibrate_forecasts() -> CalibrationSummary:
+def calibrate_forecasts(user_id: str = Depends(require_user_id)) -> CalibrationSummary:
     return calibrate_stored_forecasts()
 
 
@@ -174,7 +174,7 @@ def report(analysis_id: str):
         path = build_pdf_report(analysis)
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    return FileResponse(path, media_type="application/pdf", filename=f"{analysis.ticker}_quant_committee_report.pdf")
+    return FileResponse(path, media_type="application/pdf", filename=f"{analysis.ticker}_quantrisk_report.pdf")
 
 
 @app.post("/api/analytics/event")
