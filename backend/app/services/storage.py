@@ -47,16 +47,10 @@ def save_analysis(analysis: AnalysisResponse, user_id: str | None = None) -> Non
         user_path.write_text(json.dumps(user_records, indent=2, default=str), encoding="utf-8")
 
 
-def list_analyses(limit: int = 50, user_id: str | None = None) -> list[dict]:
-    if user_id:
-        user_path = get_settings().data_dir / "users" / user_id / "forecasts.json"
-        if user_path.exists():
-            try:
-                records = json.loads(user_path.read_text(encoding="utf-8"))
-                return list(reversed(records))[:limit]
-            except Exception:
-                pass
-    return list(reversed(_read_all()))[:limit]
+def list_analyses(user_id: str, limit: int = 50) -> list[dict]:
+    """Return the newest analyses saved by this user, never anyone else's."""
+    owned = [record for record in _read_all() if record.get("user_id") == user_id]
+    return list(reversed(owned))[:limit]
 
 
 def get_analysis(analysis_id: str) -> AnalysisResponse | None:
