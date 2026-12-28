@@ -38,7 +38,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             <BarChart3 className="h-5 w-5 text-teal" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-sm font-semibold tracking-wide">Quant Committee AI</p>
+            <p className="text-sm font-semibold tracking-wide">QuantRisk</p>
             <p className="text-xs text-muted">Research Workstation</p>
           </div>
         </div>
@@ -77,9 +77,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, toggle } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  useEffect(() => {
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (pathname !== seenPath) {
+    setSeenPath(pathname);
     setDrawerOpen(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -133,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </Button>
-              <p className="truncate text-sm text-muted lg:hidden">Quant Committee AI</p>
+              <p className="truncate text-sm text-muted lg:hidden">QuantRisk</p>
               <p className="hidden text-sm text-muted lg:block">Institutional quantitative research terminal</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">

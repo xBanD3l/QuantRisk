@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { DashboardSectionNav } from "@/components/dashboard-section-nav";
+import { SyntheticWarning } from "@/components/synthetic-warning";
 import { MetricTile } from "@/components/metric-tile";
 import {
   Activity,
@@ -175,7 +176,7 @@ export function AnalysisWorkstation() {
   async function handleCalibrate() {
     setCalibrating(true);
     try {
-      await calibrateForecasts();
+      await calibrateForecasts(accessToken);
       await refreshPerformance(setPerformance);
     } catch (err) {
       setError(formatUserError(err));
@@ -452,6 +453,7 @@ function StreamingDashboard({ models, pipelineStep }: { models: ModelResult[]; p
 function Overview({ analysis, onMetricExplain }: { analysis: AnalysisResponse; onMetricExplain?: (prompt: string) => void }) {
   return (
     <section id="overview" className="scroll-mt-24 border-b border-line pb-6">
+      <SyntheticWarning symbols={analysis.synthetic_data} />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-teal">Overview</p>
@@ -754,6 +756,11 @@ function CommitteeView({ analysis }: { analysis: AnalysisResponse }) {
         <BrainCircuit className="h-5 w-5 text-teal" aria-hidden="true" />
         <h2 className="text-base font-semibold">Quant Committee</h2>
       </div>
+      {analysis.committee.some((statement) => statement.ai_fallback) ? (
+        <p role="alert" className="mb-3 text-sm text-rose">
+          Your AI provider did not answer (check the API key), so the built-in template text is shown instead.
+        </p>
+      ) : null}
       <div className="grid gap-3 xl:grid-cols-2">
         {analysis.committee.map((statement) => (
           <article key={`${statement.persona}-${statement.model}`} className="rounded-md border border-line bg-panel p-4">
@@ -792,11 +799,13 @@ function ExplainabilityPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [seenPrompt, setSeenPrompt] = useState<string | null | undefined>(null);
+  if (externalPrompt !== seenPrompt) {
+    setSeenPrompt(externalPrompt);
     if (externalPrompt) {
       setQuestion(externalPrompt);
     }
-  }, [externalPrompt]);
+  }
 
   async function handleAsk(nextQuestion = question) {
     const trimmed = nextQuestion.trim();
@@ -895,6 +904,7 @@ function PerformancePanel({
   onCalibrate: () => void;
   calibrating: boolean;
 }) {
+  const { user } = useAuth();
   return (
     <section id="performance" className="scroll-mt-24 border-t border-line pt-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -902,10 +912,12 @@ function PerformancePanel({
           <BarChart3 className="h-5 w-5 text-teal" aria-hidden="true" />
           <h2 className="text-base font-semibold">Model Performance Tracker</h2>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={onCalibrate} disabled={calibrating}>
-          {calibrating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCcw className="h-4 w-4" aria-hidden="true" />}
-          Calibrate Forecasts
-        </Button>
+        {user ? (
+          <Button type="button" variant="secondary" size="sm" onClick={onCalibrate} disabled={calibrating}>
+            {calibrating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCcw className="h-4 w-4" aria-hidden="true" />}
+            Calibrate Forecasts
+          </Button>
+        ) : null}
       </div>
       <div className="overflow-hidden rounded-md border border-line bg-panel">
         <div className="overflow-x-auto">

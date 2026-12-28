@@ -313,9 +313,9 @@ function GuestLanding({
       <SectionReveal>
         <div className="rounded-2xl border border-line bg-panel p-6 shadow-workstation lg:p-8">
           <Badge className="border-teal/40 text-teal">Institutional Quant Research</Badge>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight">Quant Committee AI</h1>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight">QuantRisk</h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-muted">
-            Run independent quantitative models, convene the AI committee, compare risk metrics, and export institutional research — without fabricated numbers.
+            Run independent quantitative models, convene the AI committee, compare risk metrics, and export institutional research.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild>
