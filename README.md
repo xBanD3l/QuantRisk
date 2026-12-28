@@ -10,7 +10,7 @@ See what six risk models say about a stock or portfolio, and where they disagree
 - PDF report export
 - A "committee" that explains the results. It uses built-in templates by default; you can add your own OpenAI, Anthropic or Gemini key (sent to the backend with the request).
 
-> Market data comes from Yahoo Finance via `yfinance`. If a ticker can't be fetched, the app silently falls back to synthetic (made-up) price history. This is a learning and research project, not investment advice.
+> Market data comes from Yahoo Finance via `yfinance`. If a ticker can't be fetched, the app falls back to synthetic (made-up) price history and labels the results. This is a learning and research project, not investment advice.
 
 ## Quick start
 
