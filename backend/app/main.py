@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -28,6 +28,7 @@ from .services.committee import answer_explainability_question
 from .services.methodology import get_methodology, list_methodologies
 from .services.pipeline import build_analysis_response, stream_analysis_events
 from .services.portfolio import analyze_portfolio
+from .services.remote_storage import fetch_saved_analysis
 from .services.report import build_pdf_report
 from .services.research import run_research_scan
 from .services.storage import get_analysis, list_analyses
@@ -155,9 +156,27 @@ def forecast_performance():
     return performance_summary()
 
 
+def find_analysis(
+    analysis_id: str,
+    user_id: str | None,
+    authorization: str | None,
+    api_key: str | None,
+) -> AnalysisResponse | None:
+    """Look on this server first, then in the signed-in user's saved analyses."""
+    analysis = get_analysis(analysis_id)
+    if analysis or not user_id:
+        return analysis
+    return fetch_saved_analysis(analysis_id, authorization, api_key)
+
+
 @app.post("/api/explain", response_model=ExplainResponse)
-def explain(request: ExplainRequest) -> ExplainResponse:
-    analysis = get_analysis(request.analysis_id)
+def explain(
+    request: ExplainRequest,
+    user_id: str | None = Depends(get_user_id),
+    authorization: str | None = Header(default=None),
+    x_supabase_apikey: str | None = Header(default=None),
+) -> ExplainResponse:
+    analysis = find_analysis(request.analysis_id, user_id, authorization, x_supabase_apikey)
     if not analysis:
         raise HTTPException(status_code=404, detail="Analysis not found.")
     answer, cited = answer_explainability_question(request.question, analysis.model_results)
@@ -165,8 +184,13 @@ def explain(request: ExplainRequest) -> ExplainResponse:
 
 
 @app.get("/api/reports/{analysis_id}.pdf")
-def report(analysis_id: str):
-    analysis = get_analysis(analysis_id)
+def report(
+    analysis_id: str,
+    user_id: str | None = Depends(get_user_id),
+    authorization: str | None = Header(default=None),
+    x_supabase_apikey: str | None = Header(default=None),
+):
+    analysis = find_analysis(analysis_id, user_id, authorization, x_supabase_apikey)
     if not analysis:
         raise HTTPException(status_code=404, detail="Analysis not found.")
     track_event("report_download", {"analysis_id": analysis_id, "ticker": analysis.ticker})

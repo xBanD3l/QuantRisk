@@ -9,7 +9,7 @@ from .storage import _read_all, _write_all
 
 
 def _analysis_start_date(record: dict) -> date:
-    return datetime.fromisoformat(record["analysis_time"]).date()
+    return datetime.fromisoformat(record["analysis_time"].replace("Z", "+00:00")).date()
 
 
 def _is_mature(record: dict, today: date | None = None) -> bool:
