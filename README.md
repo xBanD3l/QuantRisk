@@ -1,33 +1,45 @@
-# Quant Committee AI
+# QuantRisk
 
-An institutional-style quantitative risk and forecast workstation. The app downloads or synthesizes market history, runs independent quantitative models, and uses an AI committee layer to explain agreement, disagreement, and uncertainty without inventing financial metrics.
+See what six risk models say about a stock or portfolio, and where they disagree.
+
+- Six models side by side: Historical, Monte Carlo (GBM), GARCH-style, EWMA, Bootstrap and Bayesian
+- VaR, expected shortfall and probability of a positive return for each, plus a consensus and agreement score
+- Market regime detection and historical analogs
+- Portfolio mode with correlated simulation, component VaR and diversification benefit
+- Research mode to scan the Dow 30, Nasdaq 100 or major ETFs
+- PDF report export
+- A "committee" that explains the results. It uses built-in templates by default; you can add your own OpenAI, Anthropic or Gemini key (sent to the backend with the request).
+
+> Market data comes from Yahoo Finance via `yfinance`. If a ticker can't be fetched, the app silently falls back to synthetic (made-up) price history. This is a learning and research project, not investment advice.
+
+## Quick start
+
+You need Python 3.10+ and Node.js 20.9+. Run from the project root.
+
+Backend (macOS/Linux):
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+.venv/bin/python -m uvicorn backend.app.main:app --port 8000
+```
+
+Frontend (second terminal):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+On Windows, double-click `Run Quant Committee AI.bat`.
 
 ## Structure
 
 - `frontend/` - Next.js, React, TypeScript, Tailwind, shadcn-style UI, Plotly charts.
 - `backend/` - FastAPI quant pipeline, model adapters, AI committee, forecast persistence, PDF report export.
-
-## Quick Start
-
-Double-click `Run Quant Committee AI.bat` from the project root to install missing local dependencies, start the backend and frontend, and open the app.
-
-Backend:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r backend\requirements.txt
-.\.venv\Scripts\python -m uvicorn backend.app.main:app --reload --port 8000
-```
-
-Frontend:
-
-```powershell
-cd frontend
-npm.cmd install
-npm.cmd run dev
-```
-
-Open `http://localhost:3000`. The frontend expects the backend at `http://localhost:8000`; override with `NEXT_PUBLIC_API_BASE_URL`.
 
 ## Notes
 
