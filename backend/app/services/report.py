@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from ..core.config import get_settings
 from ..schemas import AnalysisResponse
@@ -57,15 +58,15 @@ def build_pdf_report(analysis: AnalysisResponse) -> Path:
         Spacer(1, 0.35 * inch),
         Paragraph("QuantRisk", title),
         Paragraph("Institutional Quantitative Research Report", heading),
-        Paragraph(f"{analysis.ticker} | {analysis.horizon_days}-day horizon | {analysis.analysis_time:%Y-%m-%d %H:%M UTC}", body),
+        Paragraph(f"{escape(analysis.ticker)} | {analysis.horizon_days}-day horizon | {analysis.analysis_time:%Y-%m-%d %H:%M UTC}", body),
         Spacer(1, 0.2 * inch),
         *(
-            [Paragraph(f"<font color='#b91c1c'><b>WARNING: made-up price data for {', '.join(analysis.synthetic_data)}. "
+            [Paragraph(f"<font color='#b91c1c'><b>WARNING: made-up price data for {escape(', '.join(analysis.synthetic_data))}. "
                        "These numbers do not describe a real market.</b></font>", body)]
             if analysis.synthetic_data else []
         ),
         Paragraph("Executive Summary", heading),
-        Paragraph(analysis.consensus.executive_summary, body),
+        Paragraph(escape(analysis.consensus.executive_summary), body),
     ]
 
     verdict_rows = [
@@ -92,28 +93,28 @@ def build_pdf_report(analysis: AnalysisResponse) -> Path:
 
     story.append(Paragraph("Individual Model Analyses", heading))
     for result in analysis.model_results:
-        story.append(Paragraph(f"<b>{result.model}</b>: {result.reasoning}", body))
+        story.append(Paragraph(f"<b>{escape(result.model)}</b>: {escape(result.reasoning)}", body))
         story.append(Spacer(1, 0.06 * inch))
 
     story.append(Paragraph("Quant Committee Discussion", heading))
     for statement in analysis.committee:
-        story.append(Paragraph(f"<b>{statement.persona} - {statement.role}</b>: {statement.statement}", body))
+        story.append(Paragraph(f"<b>{escape(statement.persona)} - {escape(statement.role)}</b>: {escape(statement.statement)}", body))
         story.append(Spacer(1, 0.06 * inch))
 
     story.append(Paragraph("Major Risks", heading))
     for risk in analysis.consensus.key_risks:
-        story.append(Paragraph(f"- {risk}", body))
+        story.append(Paragraph(f"- {escape(risk)}", body))
 
     story.append(Paragraph("Appendix: Model Assumptions", heading))
     for assumption in analysis.consensus.key_assumptions:
-        story.append(Paragraph(f"- {assumption}", body))
+        story.append(Paragraph(f"- {escape(assumption)}", body))
 
     if analysis.consensus.metrics:
         story.append(Paragraph("Appendix: Consensus Metrics", heading))
         metrics = analysis.consensus.metrics
-        story.append(Paragraph(f"Most optimistic model: {metrics.most_optimistic_model}", body))
-        story.append(Paragraph(f"Most conservative model: {metrics.most_conservative_model}", body))
-        story.append(Paragraph(f"Key disagreement: {metrics.most_influential_disagreement}", body))
+        story.append(Paragraph(f"Most optimistic model: {escape(metrics.most_optimistic_model)}", body))
+        story.append(Paragraph(f"Most conservative model: {escape(metrics.most_conservative_model)}", body))
+        story.append(Paragraph(f"Key disagreement: {escape(metrics.most_influential_disagreement)}", body))
 
     doc.build(story)
     return filename
