@@ -53,7 +53,7 @@ export function PortfolioPanel({ result }: { result: PortfolioResponse }) {
 
       <section className="border-b border-line pb-6">
         <h3 className="mb-4 text-base font-semibold">Risk Decomposition</h3>
-        <div className="overflow-hidden rounded-md border border-line bg-panel">
+        <div className="overflow-x-auto rounded-md border border-line bg-panel">
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead className="bg-[#0d1014] text-xs uppercase text-muted">
               <tr>

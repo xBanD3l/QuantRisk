@@ -349,7 +349,7 @@ export function AnalysisWorkstation() {
           ) : null}
         </aside>
 
-        <section className="space-y-8 p-5 lg:p-7">
+        <section className="min-w-0 space-y-8 p-5 lg:p-7">
           {portfolio ? (
             <>
               <PortfolioPanel result={portfolio} />
