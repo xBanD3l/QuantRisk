@@ -97,7 +97,7 @@ export function AnalysisWorkstation() {
         setHorizon(saved.horizon_days);
         setAnalysis(saved);
       } else {
-        setError("Full results were not stored for this analysis. Run it again to save them.");
+        setStreamNotice("Full results were not stored for this analysis. Run it again to save them.");
       }
     });
     return () => {
@@ -116,6 +116,8 @@ export function AnalysisWorkstation() {
     setPipelineIndex(-1);
     setStreamNotice(null);
     setExplainPrompt(null);
+    // Drop the reopened analysis id so a reload does not bring the old one back.
+    if (savedId) window.history.replaceState(null, "", window.location.pathname);
 
     if (mode === "portfolio") {
       const parsed = parseHoldingsForSubmit(holdings);

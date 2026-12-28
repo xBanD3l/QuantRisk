@@ -41,14 +41,16 @@ export function HomeDashboard() {
             fetchPerformance().catch(() => [])
           ]);
           setDashboard(dashboardData);
-          // The server's own history resets when it restarts, so fall back to the saved rows.
+          // The server's own history resets when it restarts, so combine it with the saved rows.
           const savedRows = dashboardData.analyses.map((row) => ({
             analysis_id: row.analysis_id ?? row.id,
             ticker: row.ticker,
             analysis_time: row.created_at,
             horizon_days: row.horizon
           }));
-          setForecasts((forecastRows.length ? forecastRows : savedRows).slice(0, 6));
+          const byId = new Map([...savedRows, ...forecastRows].map((row) => [row.analysis_id, row]));
+          const merged = [...byId.values()].sort((a, b) => Date.parse(b.analysis_time) - Date.parse(a.analysis_time));
+          setForecasts(merged.slice(0, 6));
           setPerformance(perfRows);
         } else {
           const perfRows = await fetchPerformance();
