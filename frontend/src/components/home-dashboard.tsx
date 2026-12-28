@@ -37,7 +37,7 @@ export function HomeDashboard() {
         if (user && supabase) {
           const [dashboardData, forecastRows, perfRows] = await Promise.all([
             fetchDashboardData(supabase, user.id),
-            fetchForecasts(accessToken),
+            fetchForecasts(accessToken).catch(() => []),
             fetchPerformance()
           ]);
           setDashboard(dashboardData);
