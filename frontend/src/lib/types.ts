@@ -107,6 +107,7 @@ export interface CommitteeStatement {
   model: string;
   statement: string;
   evidence: string[];
+  ai_fallback?: boolean;
 }
 
 export interface CommitteeDebate {
@@ -146,6 +147,7 @@ export interface AnalysisResponse {
   model_results: ModelResult[];
   committee: CommitteeStatement[];
   consensus: ConsensusReport;
+  synthetic_data?: string[];
 }
 
 export interface ExplainResponse {
@@ -195,6 +197,7 @@ export interface PortfolioResponse {
   tickers: string[];
   components: PortfolioRiskComponent[];
   diversification_benefit: number;
+  synthetic_data?: string[];
   distribution: number[];
 }
 
@@ -215,6 +218,7 @@ export interface ResearchRow {
   confidence: number;
   outlook: string;
   dispersion: number;
+  synthetic?: boolean;
 }
 
 export interface ResearchSummary {
