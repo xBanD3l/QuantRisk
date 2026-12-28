@@ -9,7 +9,7 @@ from uuid import uuid4
 from ..schemas import AnalysisRequest, AnalysisResponse
 from .analogs import find_historical_analogs
 from .committee import build_consensus, generate_committee
-from .data import download_market_data
+from .data import download_market_data, synthetic_symbols
 from .metrics import build_market_metrics
 from .quant_models import MODEL_RUNNERS
 from .regime import detect_market_regime
@@ -47,6 +47,7 @@ async def build_analysis_response(request: AnalysisRequest, user_id: str | None 
         model_results=model_results,
         committee=committee,
         consensus=consensus,
+        synthetic_data=synthetic_symbols({ticker: bars, (request.benchmark or "").upper(): benchmark_bars or []}),
     )
     save_analysis(analysis, user_id=user_id)
     return analysis
@@ -115,6 +116,7 @@ async def stream_analysis_events(request: AnalysisRequest, user_id: str | None =
             model_results=model_results,
             committee=committee,
             consensus=consensus,
+            synthetic_data=synthetic_symbols({ticker: bars, (request.benchmark or "").upper(): benchmark_bars or []}),
         )
         save_analysis(analysis, user_id=user_id)
         yield format_sse("complete", analysis.model_dump(mode="json"))

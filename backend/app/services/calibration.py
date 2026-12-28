@@ -20,13 +20,15 @@ def _is_mature(record: dict, today: date | None = None) -> bool:
 
 
 def evaluate_record(record: dict, today: date | None = None) -> dict[str, dict[str, float | int | bool]] | None:
-    if not _is_mature(record, today):
+    if record.get("synthetic_data") or not _is_mature(record, today):
         return None
 
     ticker = str(record["ticker"]).upper()
     start = _analysis_start_date(record)
     horizon = int(record["horizon_days"])
     bars = download_market_data(ticker)
+    if any(bar.synthetic for bar in bars):
+        return None
     realized = realized_horizon_return(bars, start, horizon)
     if realized is None:
         return None
@@ -82,6 +84,8 @@ def performance_summary() -> list[ForecastPerformance]:
     today = date.today()
 
     for record in records:
+        if record.get("synthetic_data"):
+            continue
         horizon = int(record["horizon_days"])
         mature = _is_mature(record, today)
         calibration = record.get("calibration")
