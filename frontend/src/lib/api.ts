@@ -24,6 +24,13 @@ function authHeaders(accessToken?: string | null): HeadersInit {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
 }
 
+// Lets the server read the signed-in user's own saved analyses. The anon key is public by design.
+function savedAnalysisHeaders(accessToken?: string | null): HeadersInit {
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!accessToken || !anonKey) return {};
+  return { Authorization: `Bearer ${accessToken}`, "X-Supabase-Apikey": anonKey };
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`;
@@ -324,7 +331,7 @@ export async function calibrateForecasts(accessToken?: string | null) {
 export async function askExplainability(analysisId: string, question: string, accessToken?: string | null) {
   const response = await fetch(`${API_BASE}/api/explain`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders(accessToken) },
+    headers: { "Content-Type": "application/json", ...savedAnalysisHeaders(accessToken) },
     body: JSON.stringify({ analysis_id: analysisId, question })
   });
   return parseResponse<ExplainResponse>(response);
@@ -337,6 +344,21 @@ export async function fetchPerformance() {
 
 export function reportUrl(analysisId: string) {
   return `${API_BASE}/api/reports/${analysisId}.pdf`;
+}
+
+export async function downloadReport(analysisId: string, ticker: string, accessToken?: string | null) {
+  const response = await fetch(reportUrl(analysisId), { headers: savedAnalysisHeaders(accessToken) });
+  if (!response.ok) {
+    await parseResponse(response);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${ticker}_quantrisk_report.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function fetchMethodologies() {
