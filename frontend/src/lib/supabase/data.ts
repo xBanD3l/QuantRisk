@@ -18,7 +18,6 @@ export type SavedAnalysisRow = {
   horizon: number;
   created_at: string;
   committee_summary: unknown;
-  model_outputs: unknown;
   consensus: unknown;
   analysis_id: string | null;
 };
@@ -72,7 +71,9 @@ export async function touchLastLogin(supabase: SupabaseClient, user: User) {
 
 export async function fetchDashboardData(supabase: SupabaseClient, userId: string): Promise<DashboardData> {
   const [analysesRes, portfoliosRes, reportsRes] = await Promise.all([
-    supabase.from("analyses").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(8),
+    supabase
+      .from("analyses")
+      .select("id, user_id, ticker, horizon, created_at, committee_summary, consensus, analysis_id").eq("user_id", userId).order("created_at", { ascending: false }).limit(8),
     supabase.from("portfolios").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(6),
     supabase.from("reports").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(6)
   ]);
@@ -84,13 +85,52 @@ export async function fetchDashboardData(supabase: SupabaseClient, userId: strin
   };
 }
 
+const SAVED_DISTRIBUTION_POINTS = 500;
+const SAVED_PATHS = 45; // the chart draws at most this many
+
+const round = (value: number) => Math.round(value * 1e6) / 1e6;
+
+// A full result is a few hundred KB, mostly simulation samples. Keep enough to redraw the charts.
+function compactAnalysis(analysis: AnalysisResponse): AnalysisResponse {
+  return {
+    ...analysis,
+    model_results: analysis.model_results.map((result) => {
+      const step = Math.max(1, Math.ceil(result.distribution.length / SAVED_DISTRIBUTION_POINTS));
+      return {
+        ...result,
+        distribution: result.distribution.filter((_value, index) => index % step === 0).map(round),
+        paths: result.paths.slice(0, SAVED_PATHS).map((path) => path.map(round))
+      };
+    })
+  };
+}
+
+export async function fetchSavedAnalysis(
+  supabase: SupabaseClient,
+  analysisId: string
+): Promise<AnalysisResponse | null> {
+  const { data, error } = await supabase
+    .from("analyses")
+    .select("payload")
+    .eq("analysis_id", analysisId)
+    .not("payload", "is", null)
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.error("fetchSavedAnalysis", error.message);
+    return null;
+  }
+  return (data?.payload as AnalysisResponse | undefined) ?? null;
+}
+
 export async function saveAnalysis(supabase: SupabaseClient, userId: string, analysis: AnalysisResponse) {
   const { error } = await supabase.from("analyses").insert({
     user_id: userId,
     ticker: analysis.ticker,
     horizon: analysis.horizon_days,
     committee_summary: analysis.committee,
-    model_outputs: analysis.model_results,
+    model_outputs: analysis.model_results.map((result) => ({ ...result, distribution: [], paths: [] })),
+    payload: compactAnalysis(analysis),
     consensus: analysis.consensus,
     analysis_id: analysis.analysis_id
   });
