@@ -18,7 +18,7 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhos
 
 export const STREAM_FALLBACK_MESSAGE = "Live progress unavailable, using standard analysis.";
 
-const STREAM_FIRST_EVENT_TIMEOUT_MS = 5000;
+const STREAM_FIRST_EVENT_TIMEOUT_MS = 60000;
 
 function authHeaders(accessToken?: string | null): HeadersInit {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
@@ -243,7 +243,7 @@ export async function streamAnalysis(payload: AnalysisRequest, handlers: StreamH
       let chunk: ReadableStreamReadResult<Uint8Array>;
       try {
         chunk = await reader.read();
-      } catch (readError) {
+      } catch {
         clearTimeout(firstEventTimer);
         if (!finished) {
           await fallback();

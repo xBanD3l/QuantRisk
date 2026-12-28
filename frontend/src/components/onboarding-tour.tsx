@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -8,7 +8,7 @@ const STORAGE_KEY = "qca-tour-complete";
 
 const STEPS = [
   {
-    title: "Welcome to Quant Committee AI",
+    title: "Welcome to QuantRisk",
     body: "Run independent quantitative models, compare risk metrics, and review an AI committee synthesis grounded in model outputs."
   },
   {
@@ -26,19 +26,18 @@ const STEPS = [
 ];
 
 export function OnboardingTour() {
-  const [open, setOpen] = useState(false);
+  const unseen = useSyncExternalStore(
+    () => () => undefined,
+    () => !window.localStorage.getItem(STORAGE_KEY),
+    () => false
+  );
+  const [dismissed, setDismissed] = useState(false);
+  const open = unseen && !dismissed;
   const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!window.localStorage.getItem(STORAGE_KEY)) {
-      setOpen(true);
-    }
-  }, []);
 
   function finish() {
     window.localStorage.setItem(STORAGE_KEY, "1");
-    setOpen(false);
+    setDismissed(true);
   }
 
   if (!open) {

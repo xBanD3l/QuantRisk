@@ -5,7 +5,7 @@ import math
 import random
 from datetime import date, timedelta
 
-from .data import MarketBar, download_market_data
+from .data import MarketBar, download_market_data, synthetic_symbols
 from .math_utils import compound_return, mean, percentile, stdev, summarize_distribution
 from ..schemas import PortfolioHolding, PortfolioRequest, PortfolioResponse, PortfolioRiskComponent
 
@@ -86,6 +86,7 @@ def _simulate_portfolio_distribution(
     horizon_days: int,
     confidence_level: float,
     simulations: int = 40_000,
+    contributions: list[list[float]] | None = None,
 ) -> tuple[list[float], list[list[float]]]:
     n = len(tickers)
     corr = _correlation_matrix(returns)
@@ -102,35 +103,33 @@ def _simulate_portfolio_distribution(
             correlated = [sum(cholesky[i][j] * shocks[j] for j in range(i + 1)) for i in range(n)]
             for index in range(n):
                 horizon_returns[index] += mus[index] + sigmas[index] * correlated[index]
-        terminal_wealth = sum(weight * math.exp(log_return) for weight, log_return in zip(weights, horizon_returns))
-        distribution.append(terminal_wealth - 1.0)
+        parts = [weight * (math.exp(log_return) - 1.0) for weight, log_return in zip(weights, horizon_returns)]
+        distribution.append(sum(parts))
+        if contributions is not None:
+            contributions.append(parts)
 
     return distribution, corr
 
 
-def _marginal_var(
-    tickers: list[str],
-    returns: list[list[float]],
-    weights: list[float],
-    horizon_days: int,
+def _component_var(
+    distribution: list[float],
+    contributions: list[list[float]],
     confidence_level: float,
-    bump: float = 0.01,
+    portfolio_var: float,
 ) -> list[float]:
-    base_dist, _ = _simulate_portfolio_distribution(
-        tickers, returns, weights, horizon_days, confidence_level, simulations=12_000
-    )
-    base_var = percentile(base_dist, 1.0 - confidence_level)
-    marginals: list[float] = []
-    for index in range(len(weights)):
-        bumped = weights.copy()
-        bumped[index] += bump
-        total = sum(bumped)
-        bumped = [value / total for value in bumped]
-        bumped_dist, _ = _simulate_portfolio_distribution(
-            tickers, returns, bumped, horizon_days, confidence_level, simulations=12_000
-        )
-        marginals.append((percentile(bumped_dist, 1.0 - confidence_level) - base_var) / bump)
-    return marginals
+    """Euler allocation: each holding's share of the loss in scenarios around VaR.
+
+    The components add up to the portfolio VaR.
+    """
+    order = sorted(range(len(distribution)), key=distribution.__getitem__)
+    center = int((1.0 - confidence_level) * (len(order) - 1))
+    half = max(len(order) // 200, 1)
+    window = order[max(center - half, 0) : center + half + 1]
+    averages = [mean([contributions[k][i] for k in window]) for i in range(len(contributions[0]))]
+    total = sum(averages)
+    if not total:
+        return [0.0 for _ in averages]
+    return [value * portfolio_var / total for value in averages]
 
 
 def analyze_portfolio(request: PortfolioRequest) -> PortfolioResponse:
@@ -153,20 +152,21 @@ def analyze_portfolio(request: PortfolioRequest) -> PortfolioResponse:
         loaded.append((holding.ticker, bars, holding.weight))
 
     tickers, aligned_returns, weights = _align_returns(loaded)
+    contributions: list[list[float]] = []
     distribution, correlation = _simulate_portfolio_distribution(
         tickers,
         aligned_returns,
         weights,
         request.horizon_days,
         request.confidence_level,
+        contributions=contributions,
     )
     summary = summarize_distribution(distribution, confidence_level=request.confidence_level)
-    marginals = _marginal_var(tickers, aligned_returns, weights, request.horizon_days, request.confidence_level)
-
     components: list[PortfolioRiskComponent] = []
     portfolio_var = float(summary["var95"])
-    for ticker, weight, marginal in zip(tickers, weights, marginals):
-        component_var = marginal * weight
+    component_vars = _component_var(distribution, contributions, request.confidence_level, portfolio_var)
+    for ticker, weight, component_var in zip(tickers, weights, component_vars):
+        marginal = component_var / weight
         risk_contribution = component_var / portfolio_var if portfolio_var else 0.0
         components.append(
             PortfolioRiskComponent(
@@ -191,10 +191,11 @@ def analyze_portfolio(request: PortfolioRequest) -> PortfolioResponse:
         standalone_vars.append(percentile(solo_dist, 1.0 - request.confidence_level))
 
     undiversified_var = sum(weight * var for weight, var in zip(weights, standalone_vars))
-    diversification_benefit = round(undiversified_var - portfolio_var, 6)
+    diversification_benefit = round(portfolio_var - undiversified_var, 6)
 
     return PortfolioResponse(
         holdings=normalized,
+        synthetic_data=synthetic_symbols({ticker: bars for ticker, bars, _ in loaded}),
         horizon_days=request.horizon_days,
         confidence_level=request.confidence_level,
         expected_return=round(float(summary["expected_return"]), 6),

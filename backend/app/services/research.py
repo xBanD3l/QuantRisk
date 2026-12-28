@@ -33,6 +33,7 @@ def _scan_ticker(ticker: str, horizon_days: int, confidence_level: float, models
             confidence=consensus.overall_confidence,
             outlook=consensus.outlook,
             dispersion=round(dispersion, 6),
+            synthetic=any(bar.synthetic for bar in bars),
         )
     except Exception:
         return None

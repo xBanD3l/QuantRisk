@@ -11,7 +11,7 @@ const plex = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Quant Committee AI",
+  title: "QuantRisk",
   description: "Institutional quantitative risk and forecast workstation"
 };
 

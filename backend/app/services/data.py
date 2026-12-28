@@ -13,6 +13,7 @@ class MarketBar:
     date: date
     close: float
     volume: int | None = None
+    synthetic: bool = False
 
 
 def _seed_for_ticker(ticker: str) -> int:
@@ -50,9 +51,14 @@ def _synthetic_history(ticker: str, days: int) -> list[MarketBar]:
             shock += rng.gauss(-0.01, base_vol * 2.2)
         price = max(3.0, price * math.exp(shock))
         volume = int(rng.uniform(800_000, 11_000_000))
-        bars.append(MarketBar(date=day, close=round(price, 2), volume=volume))
+        bars.append(MarketBar(date=day, close=round(price, 2), volume=volume, synthetic=True))
 
     return bars
+
+
+def synthetic_symbols(series: dict[str, list[MarketBar]]) -> list[str]:
+    """Symbols whose price history is generated, not downloaded."""
+    return [symbol for symbol, bars in series.items() if any(bar.synthetic for bar in bars)]
 
 
 def download_market_data(ticker: str, lookback_days: int = 756) -> list[MarketBar]:

@@ -15,7 +15,9 @@ async def generate_committee(provider: str, api_key: str | None, results: list[M
         if persona is None:
             continue
         statement = await adapter.generate_statement(persona, result, [peer for peer in results if peer.model != result.model])
+        used_local = isinstance(adapter, LocalCommitteeAdapter)
         if not statement:
+            used_local = True
             statement = await fallback.generate_statement(
                 persona,
                 result,
@@ -28,6 +30,7 @@ async def generate_committee(provider: str, api_key: str | None, results: list[M
                 model=result.model,
                 statement=statement or "",
                 evidence=compact_model_evidence(result),
+                ai_fallback=provider != "local" and used_local,
             )
         )
 

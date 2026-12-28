@@ -1,5 +1,6 @@
 "use client";
 
+import { SyntheticWarning } from "@/components/synthetic-warning";
 import { useMemo, useState } from "react";
 import { Download, Loader2, Play, Search, TableProperties } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { runResearchScan, API_BASE, trackEvent } from "@/lib/api";
+import { runResearchScan, trackEvent } from "@/lib/api";
 import { formatUserError } from "@/lib/error-messages";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { trackUsage } from "@/lib/supabase/data";
@@ -129,6 +130,7 @@ export function ResearchWorkstation() {
 
       {result ? (
         <>
+          <SyntheticWarning symbols={result.rows.filter((row) => row.synthetic).map((row) => row.ticker)} />
           <SectionReveal delay={0.05}>
             <div className="grid gap-3 md:grid-cols-4">
               <SummaryCard label="Scanned" value={`${result.completed}/${result.scanned}`} />
@@ -152,9 +154,9 @@ export function ResearchWorkstation() {
                   <option value="agreement_score">Sort by Agreement</option>
                   <option value="confidence">Sort by Confidence</option>
                 </Select>
-                <Button type="button" variant="secondary" onClick={() => window.open(`${API_BASE}/api/research/scan`, "_blank")}>
+                <Button type="button" variant="secondary" onClick={() => downloadCsv(filteredRows)}>
                   <Download className="h-4 w-4" />
-                  Export API
+                  Export CSV
                 </Button>
               </div>
               <div className="overflow-x-auto">
@@ -174,7 +176,10 @@ export function ResearchWorkstation() {
                   <tbody>
                     {filteredRows.map((row) => (
                       <tr key={row.ticker} className="border-t border-line">
-                        <td className="px-4 py-3 font-medium">{row.ticker}</td>
+                        <td className="px-4 py-3 font-medium">
+                          {row.ticker}
+                          {row.synthetic ? <span className="ml-2 text-xs text-rose">made-up data</span> : null}
+                        </td>
                         <td className={cn("px-4 py-3", row.expected_return > 0 ? "text-teal" : "text-text")}>{formatPct(row.expected_return)}</td>
                         <td className="px-4 py-3 text-rose">{formatPct(row.var95)}</td>
                         <td className="px-4 py-3 text-rose">{formatPct(row.expected_shortfall)}</td>
@@ -220,6 +225,18 @@ export function ResearchWorkstation() {
       ) : null}
     </div>
   );
+}
+
+function downloadCsv(rows: object[]) {
+  if (!rows.length) return;
+  const columns = Object.keys(rows[0]);
+  const lines = [columns.join(","), ...rows.map((row) => columns.map((key) => String((row as Record<string, unknown>)[key])).join(","))];
+  const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "quantrisk_scan.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {

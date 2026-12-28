@@ -122,6 +122,7 @@ class CommitteeStatement(BaseModel):
     model: str
     statement: str
     evidence: list[str]
+    ai_fallback: bool = False
 
 
 class CommitteeDebate(BaseModel):
@@ -161,6 +162,7 @@ class AnalysisResponse(BaseModel):
     model_results: list[ModelResult]
     committee: list[CommitteeStatement]
     consensus: ConsensusReport
+    synthetic_data: list[str] = Field(default_factory=list)
 
 
 class ExplainRequest(BaseModel):
@@ -215,6 +217,7 @@ class PortfolioResponse(BaseModel):
     tickers: list[str]
     components: list[PortfolioRiskComponent]
     diversification_benefit: float
+    synthetic_data: list[str] = Field(default_factory=list)
     distribution: list[float] = Field(default_factory=list)
 
 
@@ -235,6 +238,7 @@ class ResearchRow(BaseModel):
     confidence: float
     outlook: str
     dispersion: float
+    synthetic: bool = False
 
 
 class ResearchSummary(BaseModel):

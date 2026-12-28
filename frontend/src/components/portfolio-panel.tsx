@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
+import { SyntheticWarning } from "@/components/synthetic-warning";
 import type { PortfolioResponse } from "@/lib/types";
 import { formatPct, formatProb } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ export function PortfolioPanel({ result }: { result: PortfolioResponse }) {
 
   return (
     <div className="space-y-8">
+      <SyntheticWarning symbols={result.synthetic_data} />
       <section className="border-b border-line pb-6">
         <h2 className="text-2xl font-semibold">Portfolio Risk Analysis</h2>
         <p className="mt-2 text-sm text-muted">

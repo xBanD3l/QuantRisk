@@ -55,10 +55,15 @@ def build_pdf_report(analysis: AnalysisResponse) -> Path:
     )
     story = [
         Spacer(1, 0.35 * inch),
-        Paragraph("Quant Committee AI", title),
+        Paragraph("QuantRisk", title),
         Paragraph("Institutional Quantitative Research Report", heading),
         Paragraph(f"{analysis.ticker} | {analysis.horizon_days}-day horizon | {analysis.analysis_time:%Y-%m-%d %H:%M UTC}", body),
         Spacer(1, 0.2 * inch),
+        *(
+            [Paragraph(f"<font color='#b91c1c'><b>WARNING: made-up price data for {', '.join(analysis.synthetic_data)}. "
+                       "These numbers do not describe a real market.</b></font>", body)]
+            if analysis.synthetic_data else []
+        ),
         Paragraph("Executive Summary", heading),
         Paragraph(analysis.consensus.executive_summary, body),
     ]

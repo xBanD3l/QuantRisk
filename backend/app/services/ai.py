@@ -79,7 +79,7 @@ class LocalCommitteeAdapter(AIProviderAdapter):
                     f"and that would raise my concern if the volatility regime persists."
                 )
         change_trigger = (
-            f"My view would shift if realized volatility diverged from {assumption.lower()} "
+            f"My view would shift if this assumption stopped holding: \"{assumption.rstrip('.')}\", "
             f"or if the expected-return estimate moved beyond the current interval "
             f"[{pct(result.confidence_interval[0])}, {pct(result.confidence_interval[1])}]."
         )
