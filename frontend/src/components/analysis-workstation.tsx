@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { DashboardSectionNav } from "@/components/dashboard-section-nav";
 import { SyntheticWarning } from "@/components/synthetic-warning";
@@ -29,11 +30,11 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { askExplainability, calibrateForecasts, fetchPerformance, reportUrl, runPortfolioAnalysis, streamAnalysis, trackEvent } from "@/lib/api";
+import { askExplainability, calibrateForecasts, downloadReport, fetchPerformance, runPortfolioAnalysis, streamAnalysis, trackEvent } from "@/lib/api";
 import { formatUserError } from "@/lib/error-messages";
 import { SUGGESTED_EXPLAIN_QUESTIONS } from "@/lib/metrics-glossary";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { saveAnalysis, savePortfolio, saveReport, trackUsage } from "@/lib/supabase/data";
+import { fetchSavedAnalysis, saveAnalysis, savePortfolio, saveReport, trackUsage } from "@/lib/supabase/data";
 import type {
   AIProvider,
   AnalysisResponse,
@@ -81,6 +82,28 @@ export function AnalysisWorkstation() {
   useEffect(() => {
     void refreshPerformance(setPerformance);
   }, []);
+
+  // Reopen a saved analysis from the dashboard (/workstation?analysis=<id>).
+  const savedId = useSearchParams().get("analysis");
+  const userId = user?.id;
+  useEffect(() => {
+    if (!savedId || !userId || !supabase) return;
+    let active = true;
+    void fetchSavedAnalysis(supabase, savedId).then((saved) => {
+      if (!active) return;
+      if (saved) {
+        setMode("single");
+        setTicker(saved.ticker);
+        setHorizon(saved.horizon_days);
+        setAnalysis(saved);
+      } else {
+        setError("Full results were not stored for this analysis. Run it again to save them.");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [savedId, userId, supabase]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -450,6 +473,38 @@ function StreamingDashboard({ models, pipelineStep }: { models: ModelResult[]; p
   );
 }
 
+function ExportReportButton({ analysis }: { analysis: AnalysisResponse }) {
+  const { accessToken } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  async function handleExport() {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await downloadReport(analysis.analysis_id, analysis.ticker, accessToken);
+    } catch (err) {
+      setFailure(formatUserError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-1 sm:items-end">
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => void handleExport()}>
+        <Download className="h-4 w-4" aria-hidden="true" />
+        {busy ? "Preparing..." : "Export Report"}
+      </Button>
+      {failure ? (
+        <p role="alert" className="text-xs text-muted">
+          {failure}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Overview({ analysis, onMetricExplain }: { analysis: AnalysisResponse; onMetricExplain?: (prompt: string) => void }) {
   return (
     <section id="overview" className="scroll-mt-24 border-b border-line pb-6">
@@ -459,10 +514,7 @@ function Overview({ analysis, onMetricExplain }: { analysis: AnalysisResponse; o
           <p className="text-sm font-medium text-teal">Overview</p>
           <h2 className="mt-1 text-2xl font-semibold">{analysis.ticker} Quant Committee</h2>
         </div>
-        <Button type="button" variant="secondary" onClick={() => window.open(reportUrl(analysis.analysis_id), "_blank", "noopener,noreferrer")}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Export Report
-        </Button>
+        <ExportReportButton analysis={analysis} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricTile label="Current Price" value={formatPrice(analysis.current_price)} />

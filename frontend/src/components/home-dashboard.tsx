@@ -10,7 +10,7 @@ import { SectionReveal } from "@/components/section-reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { fetchForecasts, fetchPerformance } from "@/lib/api";
+import { downloadReport, fetchForecasts, fetchPerformance } from "@/lib/api";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchDashboardData, type DashboardData } from "@/lib/supabase/data";
 import type { ForecastPerformance } from "@/lib/types";
@@ -38,10 +38,17 @@ export function HomeDashboard() {
           const [dashboardData, forecastRows, perfRows] = await Promise.all([
             fetchDashboardData(supabase, user.id),
             fetchForecasts(accessToken).catch(() => []),
-            fetchPerformance()
+            fetchPerformance().catch(() => [])
           ]);
           setDashboard(dashboardData);
-          setForecasts(forecastRows.slice(0, 6));
+          // The server's own history resets when it restarts, so fall back to the saved rows.
+          const savedRows = dashboardData.analyses.map((row) => ({
+            analysis_id: row.analysis_id ?? row.id,
+            ticker: row.ticker,
+            analysis_time: row.created_at,
+            horizon_days: row.horizon
+          }));
+          setForecasts((forecastRows.length ? forecastRows : savedRows).slice(0, 6));
           setPerformance(perfRows);
         } else {
           const perfRows = await fetchPerformance();
@@ -210,10 +217,20 @@ export function HomeDashboard() {
                         <p className="font-medium">{item.ticker ?? "Report"}</p>
                         <p className="text-xs text-muted">{new Date(item.created_at).toLocaleString()}</p>
                       </div>
-                      <a href={item.report_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-teal hover:underline">
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        PDF
-                      </a>
+                      {item.analysis_id ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void downloadReport(item.analysis_id as string, item.ticker ?? "report", accessToken).catch(() =>
+                              window.alert("This report is no longer available. Run the analysis again to get a new one.")
+                            )
+                          }
+                          className="inline-flex items-center gap-1 text-xs text-teal hover:underline"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          PDF
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
