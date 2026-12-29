@@ -42,7 +42,7 @@ export function PortfolioPanel({ result }: { result: PortfolioResponse }) {
           {result.holdings.map((holding) => `${holding.ticker} ${(holding.weight * 100).toFixed(0)}%`).join(" · ")} over{" "}
           {result.horizon_days} trading days at {Math.round(result.confidence_level * 100)}% confidence.
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 flex flex-wrap gap-3">
           <MetricTile label="Expected Return" value={formatPct(result.expected_return)} />
           <MetricTile label="Portfolio VaR" value={formatPct(result.var95)} risk />
           <MetricTile label="Expected Shortfall" value={formatPct(result.expected_shortfall)} risk />
@@ -96,9 +96,9 @@ export function PortfolioPanel({ result }: { result: PortfolioResponse }) {
 
 function MetricTile({ label, value, risk }: { label: string; value: string; risk?: boolean }) {
   return (
-    <div className="rounded-md border border-line bg-panel p-4">
+    <div className="min-w-0 flex-[1_1_12rem] rounded-md border border-line bg-panel p-4">
       <p className="text-xs uppercase text-muted">{label}</p>
-      <p className={`mt-2 text-xl font-semibold ${risk ? "text-rose" : "text-text"}`}>{value}</p>
+      <p className={`mt-2 break-words text-xl font-semibold ${risk ? "text-rose" : "text-text"}`}>{value}</p>
     </div>
   );
 }

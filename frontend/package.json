@@ -1,5 +1,5 @@
 {
-  "name": "quant-committee-ai-frontend",
+  "name": "quantrisk-frontend",
   "private": true,
   "scripts": {
     "dev": "next dev",
