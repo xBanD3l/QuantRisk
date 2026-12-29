@@ -3,8 +3,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from fastapi import BackgroundTasks
+
 from ..core.config import get_settings
 from ..schemas import AnalysisResponse
+from .forecast_storage import save_forecasts
 
 
 def _store_path() -> Path:
@@ -27,13 +30,17 @@ def _write_all(records: list[dict]) -> None:
     path.write_text(json.dumps(records, indent=2, default=str), encoding="utf-8")
 
 
-def save_analysis(analysis: AnalysisResponse, user_id: str | None = None) -> None:
+def save_analysis(
+    analysis: AnalysisResponse, user_id: str | None = None, *, background_tasks: BackgroundTasks | None = None,
+) -> None:
     record = analysis.model_dump(mode="json")
     if user_id:
         record["user_id"] = user_id
     records = _read_all()
     records.append(record)
     _write_all(records)
+    if background_tasks is not None and not analysis.synthetic_data:
+        background_tasks.add_task(save_forecasts, [record])
     if user_id:
         user_path = get_settings().data_dir / "users" / user_id / "forecasts.json"
         user_path.parent.mkdir(parents=True, exist_ok=True)

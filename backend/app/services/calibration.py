@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 from .data import download_market_data
+from .forecast_storage import Prediction, fetch_forecasts, save_forecasts
 from .portfolio import realized_horizon_return, trading_days_between
-from ..schemas import CalibrationSummary, ForecastPerformance, ModelResult
+from ..schemas import CalibrationSummary, ForecastPerformance
 from .storage import _read_all, _write_all
 
 
@@ -35,7 +36,7 @@ def evaluate_record(record: dict, today: date | None = None) -> dict[str, dict[s
 
     output: dict[str, dict[str, float | int | bool]] = {}
     for raw_result in record.get("model_results", []):
-        result = ModelResult.model_validate(raw_result)
+        result = Prediction.model_validate(raw_result)
         interval = result.confidence_interval
         output[result.model] = {
             "realized_return": round(realized, 6),
@@ -47,46 +48,73 @@ def evaluate_record(record: dict, today: date | None = None) -> dict[str, dict[s
     return output
 
 
+def _load_forecasts() -> tuple[list[dict], dict[str, dict] | None]:
+    """Combine private remote projections and full local records once per analysis."""
+    remote = fetch_forecasts()
+    local = [record for record in _read_all() if not record.get("synthetic_data")]
+    if remote is None:
+        return local, None
+
+    records = {key: row.copy() for key, row in remote.items()}
+    for record in local:
+        analysis_id = record["analysis_id"]
+        saved = remote.get(analysis_id, {})
+        local_date = (record.get("calibration") or {}).get("evaluated_at", "")
+        saved_date = (saved.get("calibration") or {}).get("evaluated_at", "")
+        if saved_date and saved_date >= local_date:
+            record["calibration"] = saved["calibration"]
+        records[analysis_id] = record
+    return list(records.values()), remote
+
+
+def _sync_forecasts(records: list[dict], remote: dict[str, dict] | None) -> None:
+    # A successful read also lets us retry writes missed during an outage.
+    if remote is None:
+        return
+    changes = [
+        record for record in records
+        if record["analysis_id"] not in remote
+        or record.get("calibration") != remote[record["analysis_id"]].get("calibration")
+    ]
+    if changes:
+        save_forecasts(changes)
+
+
 def calibrate_stored_forecasts(today: date | None = None) -> CalibrationSummary:
     today = today or date.today()
-    records = _read_all()
-    updated = 0
-    evaluated = 0
-    pending = 0
-
+    records, remote = _load_forecasts()
+    updates = {}
     for record in records:
-        if _is_mature(record, today):
-            evaluation = evaluate_record(record, today)
-            if evaluation is None:
-                pending += 1
-                continue
-            record["calibration"] = {
-                "evaluated_at": today.isoformat(),
-                "models": evaluation,
-            }
-            updated += 1
-            evaluated += 1
-        else:
-            pending += 1
+        evaluation = evaluate_record(record, today)
+        if evaluation is not None:
+            record["calibration"] = {"evaluated_at": today.isoformat(), "models": evaluation}
+            updates[record["analysis_id"]] = record["calibration"]
 
-    _write_all(records)
+    # Never put remote-only projections in local user history or report lookups.
+    if updates:
+        local = _read_all()
+        changed = False
+        for record in local:
+            if record["analysis_id"] in updates:
+                record["calibration"] = updates[record["analysis_id"]]
+                changed = True
+        if changed:
+            _write_all(local)
+    _sync_forecasts(records, remote)
     return CalibrationSummary(
         records=len(records),
-        evaluated=evaluated,
-        updated=updated,
-        pending=pending,
+        evaluated=len(updates),
+        updated=len(updates),
+        pending=len(records) - len(updates),
     )
 
 
 def performance_summary() -> list[ForecastPerformance]:
-    records = _read_all()
+    records, remote = _load_forecasts()
     buckets: dict[str, dict[str, list[float] | int]] = {}
     today = date.today()
 
     for record in records:
-        if record.get("synthetic_data"):
-            continue
-        horizon = int(record["horizon_days"])
         mature = _is_mature(record, today)
         calibration = record.get("calibration")
         evaluation = None
@@ -94,9 +122,11 @@ def performance_summary() -> list[ForecastPerformance]:
             evaluation = calibration["models"]
         elif mature:
             evaluation = evaluate_record(record, today)
+            if evaluation is not None:
+                record["calibration"] = {"evaluated_at": today.isoformat(), "models": evaluation}
 
         for raw_result in record.get("model_results", []):
-            result = ModelResult.model_validate(raw_result)
+            result = Prediction.model_validate(raw_result)
             bucket = buckets.setdefault(
                 result.model,
                 {"forecasts": 0, "realized": 0, "errors": [], "var_hits": [], "interval_hits": []},
@@ -117,6 +147,7 @@ def performance_summary() -> list[ForecastPerformance]:
                 if "interval_hit" in stats:
                     bucket["interval_hits"].append(float(stats["interval_hit"]))
 
+    _sync_forecasts(records, remote)
     output: list[ForecastPerformance] = []
     for model, bucket in buckets.items():
         forecasts = int(bucket["forecasts"])

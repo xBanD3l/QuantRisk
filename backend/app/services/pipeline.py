@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
+from fastapi import BackgroundTasks
+
 from ..schemas import AnalysisRequest, AnalysisResponse
 from .analogs import find_historical_analogs
 from .committee import build_consensus, generate_committee
@@ -20,7 +22,9 @@ def format_sse(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, default=str)}\n\n"
 
 
-async def build_analysis_response(request: AnalysisRequest, user_id: str | None = None) -> AnalysisResponse:
+async def build_analysis_response(
+    request: AnalysisRequest, user_id: str | None = None, *, background_tasks: BackgroundTasks | None = None,
+) -> AnalysisResponse:
     ticker = request.ticker.upper().strip()
     bars = download_market_data(ticker)
     benchmark_bars = download_market_data(request.benchmark) if request.benchmark else None
@@ -49,11 +53,13 @@ async def build_analysis_response(request: AnalysisRequest, user_id: str | None 
         consensus=consensus,
         synthetic_data=synthetic_symbols({ticker: bars, (request.benchmark or "").upper(): benchmark_bars or []}),
     )
-    save_analysis(analysis, user_id=user_id)
+    save_analysis(analysis, user_id=user_id, background_tasks=background_tasks)
     return analysis
 
 
-async def stream_analysis_events(request: AnalysisRequest, user_id: str | None = None) -> AsyncIterator[str]:
+async def stream_analysis_events(
+    request: AnalysisRequest, user_id: str | None = None, *, background_tasks: BackgroundTasks | None = None,
+) -> AsyncIterator[str]:
     try:
         ticker = request.ticker.upper().strip()
         total_steps = 4 + len(request.models) + 3
@@ -118,7 +124,7 @@ async def stream_analysis_events(request: AnalysisRequest, user_id: str | None =
             consensus=consensus,
             synthetic_data=synthetic_symbols({ticker: bars, (request.benchmark or "").upper(): benchmark_bars or []}),
         )
-        save_analysis(analysis, user_id=user_id)
+        save_analysis(analysis, user_id=user_id, background_tasks=background_tasks)
         yield format_sse("complete", analysis.model_dump(mode="json"))
     except Exception as exc:
         yield format_sse("error", {"message": str(exc)})
