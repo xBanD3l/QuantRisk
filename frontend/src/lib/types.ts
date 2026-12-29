@@ -241,6 +241,7 @@ export interface ResearchResponse {
   horizon_days: number;
   scanned: number;
   completed: number;
+  failed_tickers?: string[];
   models: ModelName[];
   rows: ResearchRow[];
   summary: ResearchSummary;
