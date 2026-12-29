@@ -1,7 +1,8 @@
 """Regenerate the committed demo responses with python -m backend.generate_samples."""
 
 import asyncio
-import os
+import math
+import random
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -11,6 +12,32 @@ from backend.app.services import data, pipeline, portfolio
 
 OUTPUT = Path(__file__).resolve().parents[1] / "frontend/src/app/workstation/sample"
 AS_OF = datetime(2025, 6, 30, 20, tzinfo=timezone.utc)
+
+
+def synthetic_histories() -> dict[str, list[data.MarketBar]]:
+    # Starting price, annual log drift, annual volatility, correlation to the index.
+    scenarios = {
+        "DEMO-INDEX": (100, 0.08, 0.14, 1.00),
+        "DEMO-A": (85, 0.14, 0.20, 0.65),
+        "DEMO-B": (60, 0.10, 0.24, 0.40),
+        "DEMO-C": (120, 0.06, 0.16, 0.10),
+    }
+    with patch.object(data, "date") as calendar:
+        calendar.today.return_value = AS_OF.date()
+        days = data._business_days_back(3 * 252)
+
+    rng = random.Random(200)
+    market = [rng.gauss(0, 1) for _ in days]
+    histories = {}
+    for ticker, (price, drift, volatility, rho) in scenarios.items():
+        bars = []
+        # Shared market moves plus independent shocks preserve each asset's volatility.
+        for day, move in zip(days, market):
+            shock = rho * move + math.sqrt(1 - rho**2) * rng.gauss(0, 1)
+            price *= math.exp(drift / 252 + volatility / math.sqrt(252) * shock)
+            bars.append(data.MarketBar(date=day, close=round(price, 2), synthetic=True))
+        histories[ticker] = bars
+    return histories
 
 
 def main():
@@ -25,14 +52,13 @@ def main():
         confidence_level=stock.confidence_level,
     )
 
-    # Keep the real calculations, but freeze the synthetic calendar and discard
-    # the pipeline's normal write to analysis history and forecast tracking.
+    # Both pipelines see the same prices. Never persist the demo as a forecast.
+    histories = synthetic_histories()
     with (
-        patch.dict(os.environ, QUANT_COMMITTEE_OFFLINE="1"),
-        patch.object(data, "date") as calendar,
+        patch.object(pipeline, "download_market_data", histories.__getitem__),
+        patch.object(portfolio, "download_market_data", histories.__getitem__),
         patch.object(pipeline, "save_analysis"),
     ):
-        calendar.today.return_value = AS_OF.date()
         analysis = asyncio.run(pipeline.build_analysis_response(stock))
         allocation = portfolio.analyze_portfolio(basket)
 
