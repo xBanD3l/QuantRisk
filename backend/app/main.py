@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from .auth import get_user_id, require_user_id
 from .core.config import get_settings
@@ -26,6 +26,7 @@ from .schemas import (
 from .services.analytics import analytics_summary, track_event
 from .services.calibration import calibrate_stored_forecasts, performance_summary
 from .services.committee import answer_explainability_question
+from .services.data import MarketDataError
 from .services.methodology import get_methodology, list_methodologies
 from .services.pipeline import build_analysis_response, stream_analysis_events
 from .services.portfolio import analyze_portfolio
@@ -57,6 +58,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(MarketDataError)
+def market_data_error(request: Request, exc: MarketDataError) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.get("/health")

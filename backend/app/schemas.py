@@ -262,6 +262,7 @@ class ResearchResponse(BaseModel):
     horizon_days: int
     scanned: int
     completed: int
+    failed_tickers: list[str] = Field(default_factory=list)
     models: list[ModelName]
     rows: list[ResearchRow]
     summary: ResearchSummary
