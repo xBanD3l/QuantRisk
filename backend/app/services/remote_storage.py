@@ -10,7 +10,7 @@ def fetch_saved_analysis(analysis_id: str, authorization: str | None, api_key: s
     """Load one of the caller's saved analyses from Supabase.
 
     The caller's own token is forwarded, so row-level security limits the
-    result to rows they own. The server holds no database key.
+    result to rows they own. This path never uses a privileged key.
     """
     token = bearer_token(authorization)
     if not token or not api_key:
