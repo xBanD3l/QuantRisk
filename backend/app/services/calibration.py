@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from .data import download_market_data
+from .data import MarketDataError, download_market_data
 from .forecast_storage import Prediction, fetch_forecasts, save_forecasts
 from .portfolio import realized_horizon_return, trading_days_between
 from ..schemas import CalibrationSummary, ForecastPerformance
@@ -27,7 +27,10 @@ def evaluate_record(record: dict, today: date | None = None) -> dict[str, dict[s
     ticker = str(record["ticker"]).upper()
     start = _analysis_start_date(record)
     horizon = int(record["horizon_days"])
-    bars = download_market_data(ticker)
+    try:
+        bars = download_market_data(ticker)
+    except MarketDataError:
+        return None  # Leave the forecast pending until real prices load.
     if any(bar.synthetic for bar in bars):
         return None
     realized = realized_horizon_return(bars, start, horizon)

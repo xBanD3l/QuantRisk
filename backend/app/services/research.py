@@ -65,6 +65,7 @@ def run_research_scan(request: ResearchRequest) -> ResearchResponse:
         horizon_days=request.horizon_days,
         scanned=len(tickers),
         completed=len(rows),
+        failed_tickers=sorted(set(tickers) - {row.ticker for row in rows}),
         models=models,
         rows=rows,
         summary=summary,

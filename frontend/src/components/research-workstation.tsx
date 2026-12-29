@@ -130,6 +130,11 @@ export function ResearchWorkstation() {
 
       {result ? (
         <>
+          {result.failed_tickers?.length ? (
+            <div role="alert" className="rounded-md border border-rose bg-rose/10 px-4 py-3 text-sm font-medium text-rose">
+              Left out, no usable price history: {result.failed_tickers.join(", ")}. Check the ticker or try again later.
+            </div>
+          ) : null}
           <SyntheticWarning symbols={result.rows.filter((row) => row.synthetic).map((row) => row.ticker)} />
           <SectionReveal delay={0.05}>
             <div className="grid gap-3 md:grid-cols-4">

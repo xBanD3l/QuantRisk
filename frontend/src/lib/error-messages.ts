@@ -2,6 +2,9 @@ export function formatUserError(error: unknown): string {
   const raw = error instanceof Error ? error.message : "Something went wrong.";
   const message = raw.trim();
 
+  // The backend already says which ticker has no data.
+  if (message.startsWith("No real price history")) return message;
+
   if (/failed to fetch|networkerror|load failed/i.test(message)) {
     return "Network error — check your connection and try again. If the backend is sleeping, wait a moment and retry.";
   }

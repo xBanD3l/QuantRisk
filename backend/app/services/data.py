@@ -61,7 +61,12 @@ def synthetic_symbols(series: dict[str, list[MarketBar]]) -> list[str]:
     return [symbol for symbol, bars in series.items() if any(bar.synthetic for bar in bars)]
 
 
+class MarketDataError(ValueError):
+    """Real price history could not be loaded for a symbol."""
+
+
 def download_market_data(ticker: str, lookback_days: int = 756) -> list[MarketBar]:
+    """Real price history, or MarketDataError. Generated data only when offline mode is set."""
     symbol = ticker.upper().strip()
     if os.getenv("QUANT_COMMITTEE_OFFLINE") == "1":
         return _synthetic_history(symbol, lookback_days)
@@ -83,4 +88,7 @@ def download_market_data(ticker: str, lookback_days: int = 756) -> list[MarketBa
     except Exception:
         pass
 
-    return _synthetic_history(symbol, lookback_days)
+    raise MarketDataError(
+        f"No real price history for {symbol}. Check the ticker (more than 120 trading days are needed) "
+        "or try again later."
+    )
