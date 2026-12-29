@@ -10,7 +10,7 @@ See what six risk models say about a stock or portfolio, and where they disagree
 - PDF report export
 - A "committee" that explains the results. It uses built-in templates by default; you can add your own OpenAI, Anthropic or Gemini key (sent to the backend with the request).
 
-> Market data comes from Yahoo Finance via `yfinance`. If a ticker can't be fetched, the app falls back to synthetic (made-up) price history and labels the results. This is a learning and research project, not investment advice.
+> Market data comes from Yahoo Finance via `yfinance`. If real price history can't be loaded for a ticker (or there are 120 trading days or fewer), the app says so instead of showing results. It never substitutes made-up prices for a ticker you ask for, unless you turn on offline mode yourself. This is a learning and research project, not investment advice.
 
 ## Quick start
 
@@ -43,7 +43,7 @@ On Windows, double-click `Run QuantRisk.bat`.
 
 ## Notes
 
-- Live market data uses `yfinance` when available. If a ticker cannot be fetched, the backend creates deterministic synthetic market history so the workstation remains demoable offline.
+- For offline development, start the backend with `QUANT_COMMITTEE_OFFLINE=1`. All prices are then generated (made-up) and the results are labeled. The built-in sample analyses also use made-up data.
 - AI providers are pluggable. Without a user API key, the committee uses a local deterministic moderator grounded in the quant outputs.
 - Forecasts are persisted under `backend/data/forecasts.json` for later calibration and performance tracking.
 
