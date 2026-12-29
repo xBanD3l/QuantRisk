@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth-provider";
 import { EmptyStatePanel } from "@/components/empty-state-panel";
 import { SectionReveal } from "@/components/section-reveal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SampleAnalysisLink } from "@/components/sample-analysis-link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { downloadReport, fetchForecasts, fetchPerformance } from "@/lib/api";
@@ -53,7 +54,7 @@ export function HomeDashboard() {
           setForecasts(merged.slice(0, 6));
           setPerformance(perfRows);
         } else {
-          const perfRows = await fetchPerformance();
+          const perfRows = await fetchPerformance().catch(() => []);
           setDashboard(null);
           setForecasts([]);
           setPerformance(perfRows);
@@ -337,7 +338,8 @@ function GuestLanding({
             Run independent quantitative models, convene the AI committee, compare risk metrics, and export institutional research.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild>
+            <SampleAnalysisLink />
+            <Button asChild variant="secondary">
               <Link href="/workstation">
                 <BrainCircuit className="h-4 w-4" aria-hidden="true" />
                 Try Analysis

@@ -8,16 +8,27 @@ const SECTIONS = [
   { id: "model-comparison", label: "Models" },
   { id: "charts", label: "Charts" },
   { id: "committee", label: "Committee" },
-  { id: "consensus", label: "Verdict" },
+  { id: "consensus", label: "Verdict" }
+] as const;
+
+const LIVE_SECTIONS = [
+  ...SECTIONS,
   { id: "research-assistant", label: "Ask AI" },
   { id: "performance", label: "Performance" }
 ] as const;
 
-export function DashboardSectionNav() {
+export function DashboardSectionNav({ sample = false }: { sample?: boolean }) {
+  const sections = sample ? SECTIONS : LIVE_SECTIONS;
   return (
-    <nav aria-label="Analysis sections" className="sticky top-0 z-10 -mx-5 mb-6 border-b border-line bg-surface/95 px-5 py-3 backdrop-blur lg:-mx-7 lg:px-7">
+    <nav
+      aria-label="Analysis sections"
+      className={cn(
+        "-mx-5 mb-6 border-b border-line bg-surface/95 px-5 py-3 backdrop-blur lg:-mx-7 lg:px-7",
+        !sample && "sticky top-0 z-10"
+      )}
+    >
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <a
             key={section.id}
             href={`#${section.id}`}

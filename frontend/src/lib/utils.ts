@@ -24,6 +24,7 @@ export function formatPrice(value: number) {
 
 export function compactDate(value: string) {
   return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
     month: "short",
     day: "numeric",
     year: "2-digit"

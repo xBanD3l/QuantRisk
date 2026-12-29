@@ -24,6 +24,7 @@ import { AnalysisCharts } from "@/components/analysis-charts";
 import { PortfolioHoldingsEditor, createPortfolioHoldingDraft, parseHoldingsForSubmit, type PortfolioHoldingDraft } from "@/components/portfolio-holdings-editor";
 import { PortfolioPanel } from "@/components/portfolio-panel";
 import { Badge } from "@/components/ui/badge";
+import { SampleAnalysisLink } from "@/components/sample-analysis-link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -218,6 +219,12 @@ export function AnalysisWorkstation() {
 
   return (
     <div className="mx-auto max-w-[1600px]">
+      {!analysis && !portfolio && !loading && !savedId ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel px-5 py-3 lg:px-6">
+          <p className="text-sm text-body-secondary">Explore a finished stock and portfolio analysis with fictional data.</p>
+          <SampleAnalysisLink />
+        </div>
+      ) : null}
       {!user ? (
         <div className="border-b border-line bg-teal/5 px-5 py-3 text-sm text-muted lg:px-6">
           Sign in to save your analyses and access them from any device.
@@ -381,19 +388,19 @@ export function AnalysisWorkstation() {
               <PerformancePanel performance={performance} onCalibrate={handleCalibrate} calibrating={calibrating} />
             </>
           ) : analysis ? (
-            <Dashboard
-              analysis={analysis}
-              performance={performance}
-              onCalibrate={handleCalibrate}
-              calibrating={calibrating}
-              accessToken={accessToken}
-              onMetricExplain={(prompt) => {
-                setExplainPrompt(prompt);
-                requestAnimationFrame(() => explainRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-              }}
-              explainRef={explainRef}
-              explainPrompt={explainPrompt}
-            />
+            <>
+              <AnalysisResults
+                analysis={analysis}
+                onMetricExplain={(prompt) => {
+                  setExplainPrompt(prompt);
+                  requestAnimationFrame(() => explainRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                }}
+              />
+              <div ref={explainRef}>
+                <ExplainabilityPanel analysis={analysis} accessToken={accessToken} externalPrompt={explainPrompt} />
+              </div>
+              <PerformancePanel performance={performance} onCalibrate={handleCalibrate} calibrating={calibrating} />
+            </>
           ) : loading && streamingModels.length > 0 ? (
             <StreamingDashboard models={streamingModels} pipelineStep={pipelineStep} />
           ) : (
@@ -405,31 +412,19 @@ export function AnalysisWorkstation() {
   );
 }
 
-function Dashboard({
+export function AnalysisResults({
   analysis,
-  performance,
-  onCalibrate,
-  calibrating,
-  showCommittee = true,
-  accessToken,
-  onMetricExplain,
-  explainRef,
-  explainPrompt
+  sample = false,
+  onMetricExplain
 }: {
   analysis: AnalysisResponse;
-  performance: ForecastPerformance[];
-  onCalibrate: () => void;
-  calibrating: boolean;
-  showCommittee?: boolean;
-  accessToken?: string | null;
+  sample?: boolean;
   onMetricExplain?: (prompt: string) => void;
-  explainRef?: React.RefObject<HTMLDivElement | null>;
-  explainPrompt?: string | null;
 }) {
   return (
     <>
-      <DashboardSectionNav />
-      <Overview analysis={analysis} onMetricExplain={onMetricExplain} />
+      <DashboardSectionNav sample={sample} />
+      <Overview analysis={analysis} sample={sample} onMetricExplain={onMetricExplain} />
       <section id="risk-metrics" className="scroll-mt-24 border-b border-line pb-6">
         <h2 className="text-base font-semibold">Risk Metrics</h2>
         <div className="mt-4 space-y-6">
@@ -443,16 +438,8 @@ function Dashboard({
       <section id="charts" className="scroll-mt-24 border-b border-line pb-6">
         <AnalysisCharts analysis={analysis} />
       </section>
-      {showCommittee ? (
-        <>
-          <CommitteeView analysis={analysis} />
-          <ConsensusView analysis={analysis} onMetricExplain={onMetricExplain} />
-          <div ref={explainRef}>
-            <ExplainabilityPanel analysis={analysis} accessToken={accessToken} externalPrompt={explainPrompt} />
-          </div>
-        </>
-      ) : null}
-      <PerformancePanel performance={performance} onCalibrate={onCalibrate} calibrating={calibrating} />
+      <CommitteeView analysis={analysis} />
+      <ConsensusView analysis={analysis} onMetricExplain={onMetricExplain} />
     </>
   );
 }
@@ -507,23 +494,41 @@ function ExportReportButton({ analysis }: { analysis: AnalysisResponse }) {
   );
 }
 
-function Overview({ analysis, onMetricExplain }: { analysis: AnalysisResponse; onMetricExplain?: (prompt: string) => void }) {
+function Overview({
+  analysis,
+  sample,
+  onMetricExplain
+}: {
+  analysis: AnalysisResponse;
+  sample: boolean;
+  onMetricExplain?: (prompt: string) => void;
+}) {
   return (
     <section id="overview" className="scroll-mt-24 border-b border-line pb-6">
-      <SyntheticWarning symbols={analysis.synthetic_data} />
+      {!sample && <SyntheticWarning symbols={analysis.synthetic_data} />}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-teal">Overview</p>
           <h2 className="mt-1 text-2xl font-semibold">{analysis.ticker} Quant Committee</h2>
         </div>
-        <ExportReportButton analysis={analysis} />
+        {sample ? (
+          <p className="text-sm text-body-secondary">
+            <strong>{analysis.consensus.outlook}</strong> · {formatProb(analysis.consensus.estimated_prob_positive)} chance of a positive return
+          </p>
+        ) : (
+          <ExportReportButton analysis={analysis} />
+        )}
       </div>
       <div className="flex flex-wrap gap-3">
         <MetricTile label="Current Price" value={formatPrice(analysis.current_price)} />
         <MetricTile label="Forecast Horizon" value={`${analysis.horizon_days} trading days`} />
         <MetricTile label="Confidence Level" value={`${Math.round(analysis.confidence_level * 100)}%`} onExplain={onMetricExplain} />
         <MetricTile label="Realized Volatility" value={formatPct(analysis.metrics.realized_volatility)} onExplain={onMetricExplain} />
-        <MetricTile className="flex-[1_1_18rem]" label="Analysis Time" value={new Date(analysis.analysis_time).toLocaleString()} />
+        <MetricTile
+          className="flex-[1_1_18rem]"
+          label="Analysis Time"
+          value={sample ? analysis.analysis_time.slice(0, 16).replace("T", " ") + " UTC" : new Date(analysis.analysis_time).toLocaleString()}
+        />
       </div>
     </section>
   );
