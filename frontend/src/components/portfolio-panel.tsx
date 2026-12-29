@@ -8,7 +8,7 @@ import { formatPct, formatProb } from "@/lib/utils";
 
 const Plot = dynamic(() => import("react-plotly.js"), { ssr: false });
 
-export function PortfolioPanel({ result }: { result: PortfolioResponse }) {
+export function PortfolioPanel({ result, sample = false }: { result: PortfolioResponse; sample?: boolean }) {
   const heatmap = useMemo(
     () => ({
       data: [
@@ -35,7 +35,7 @@ export function PortfolioPanel({ result }: { result: PortfolioResponse }) {
 
   return (
     <div className="space-y-8">
-      <SyntheticWarning symbols={result.synthetic_data} />
+      {!sample && <SyntheticWarning symbols={result.synthetic_data} />}
       <section className="border-b border-line pb-6">
         <h2 className="text-2xl font-semibold">Portfolio Risk Analysis</h2>
         <p className="mt-2 text-sm text-muted">

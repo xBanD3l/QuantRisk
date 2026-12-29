@@ -74,6 +74,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const sample = pathname === "/workstation/sample";
   const { theme, toggle } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -96,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-ink text-text">
-      <OnboardingTour />
+      {!sample && <OnboardingTour />}
       <div className="mx-auto flex min-h-screen max-w-[1680px]">
         <aside className="hidden min-h-screen w-64 shrink-0 flex-col border-r border-line bg-surface px-4 py-6 lg:flex" aria-label="Sidebar">
           <SidebarContent />
@@ -147,7 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
             </div>
           </header>
-          <main className="flex-1 overflow-x-hidden">{children}</main>
+          <main className={sample ? "flex-1 overflow-x-clip" : "flex-1 overflow-x-hidden"}>{children}</main>
         </div>
       </div>
     </div>

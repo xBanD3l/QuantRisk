@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
+import { SampleAnalysisLink } from "@/components/sample-analysis-link";
 import { Button } from "@/components/ui/button";
 
 const STORAGE_KEY = "qca-tour-complete";
@@ -61,6 +62,11 @@ export function OnboardingTour() {
           </Button>
         </div>
         <p className="text-sm leading-7 text-muted">{current.body}</p>
+        {step === 0 ? (
+          <div className="mt-4">
+            <SampleAnalysisLink onClick={finish} />
+          </div>
+        ) : null}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="ghost" size="sm" onClick={finish}>
             Skip tour
