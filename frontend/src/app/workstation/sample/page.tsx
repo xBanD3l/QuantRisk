@@ -51,7 +51,7 @@ export default function SamplePage() {
             Fictional results are never saved or counted in forecast accuracy. Run a real analysis to export a PDF or ask the committee.
           </p>
         </div>
-        <div className="mt-5 space-y-8">
+        <div className="mt-5 space-y-8 [container-type:inline-size]">
           {showPortfolio ? <PortfolioPanel result={portfolio} sample /> : <AnalysisResults analysis={stock} sample />}
         </div>
       </div>

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -13,6 +13,7 @@ from .schemas import (
     CalibrationSummary,
     ExplainRequest,
     ExplainResponse,
+    ForecastPerformance,
     ModelMethodology,
     PortfolioRequest,
     PortfolioResponse,
@@ -66,6 +67,7 @@ def health() -> dict[str, str]:
 @app.post("/api/analyze", response_model=AnalysisResponse)
 async def analyze(
     request: AnalysisRequest,
+    background_tasks: BackgroundTasks,
     user_id: str | None = Depends(get_user_id),
 ) -> AnalysisResponse:
     ticker = request.ticker.upper().strip()
@@ -75,12 +77,13 @@ async def analyze(
     if user_id:
         upsert_user_profile(user_id, None, None, None)
         add_recent_search(user_id, ticker)
-    return await build_analysis_response(request, user_id=user_id)
+    return await build_analysis_response(request, user_id=user_id, background_tasks=background_tasks)
 
 
 @app.post("/api/analyze/stream")
 async def analyze_stream(
     request: AnalysisRequest,
+    background_tasks: BackgroundTasks,
     user_id: str | None = Depends(get_user_id),
 ) -> StreamingResponse:
     ticker = request.ticker.upper().strip()
@@ -90,7 +93,7 @@ async def analyze_stream(
     if user_id:
         add_recent_search(user_id, ticker)
     return StreamingResponse(
-        stream_analysis_events(request, user_id=user_id),
+        stream_analysis_events(request, user_id=user_id, background_tasks=background_tasks),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
     )
@@ -152,7 +155,7 @@ def calibrate_forecasts(user_id: str = Depends(require_user_id)) -> CalibrationS
 
 
 @app.get("/api/forecasts/performance")
-def forecast_performance():
+def forecast_performance() -> list[ForecastPerformance]:
     return performance_summary()
 
 

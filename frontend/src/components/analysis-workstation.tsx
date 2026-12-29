@@ -381,7 +381,7 @@ export function AnalysisWorkstation() {
           ) : null}
         </aside>
 
-        <section className="min-w-0 space-y-8 p-5 lg:p-7">
+        <section className="min-w-0 space-y-8 p-5 [container-type:inline-size] lg:p-7">
           {portfolio ? (
             <>
               <PortfolioPanel result={portfolio} />
@@ -519,12 +519,13 @@ function Overview({
           <ExportReportButton analysis={analysis} />
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-wrap gap-3">
         <MetricTile label="Current Price" value={formatPrice(analysis.current_price)} />
         <MetricTile label="Forecast Horizon" value={`${analysis.horizon_days} trading days`} />
         <MetricTile label="Confidence Level" value={`${Math.round(analysis.confidence_level * 100)}%`} onExplain={onMetricExplain} />
         <MetricTile label="Realized Volatility" value={formatPct(analysis.metrics.realized_volatility)} onExplain={onMetricExplain} />
         <MetricTile
+          className="flex-[1_1_18rem]"
           label="Analysis Time"
           value={sample ? analysis.analysis_time.slice(0, 16).replace("T", " ") + " UTC" : new Date(analysis.analysis_time).toLocaleString()}
         />
@@ -550,7 +551,7 @@ function RegimeView({
         <Activity className="h-5 w-5 text-teal" aria-hidden="true" />
         <h3 className="text-sm font-semibold">Market Regime</h3>
       </div>
-      <div className="grid gap-3 lg:grid-cols-[1.2fr_1fr]">
+      <div className="metric-panels">
         <div className="rounded-md border border-line bg-panel p-5">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <Badge className="border-teal/40 text-teal">{regime.label}</Badge>
@@ -559,7 +560,7 @@ function RegimeView({
           </div>
           <p className="text-sm leading-6 text-body-secondary">{regime.description}</p>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="regime-grid">
           <MetricTile label="Momentum" value={formatPct(regime.momentum)} compact onExplain={onMetricExplain} />
           <MetricTile label="Vol Factor" value={regime.factors.volatility.toFixed(2)} compact onExplain={onMetricExplain} />
           <MetricTile label="Correlation" value={regime.factors.correlation.toFixed(2)} compact onExplain={onMetricExplain} />
@@ -583,7 +584,7 @@ function ConsensusView({
 
   if (riskOnly) {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="metric-grid metric-grid-four">
         <MetricTile label="Probability Positive" value={formatProb(consensus.estimated_prob_positive)} onExplain={onMetricExplain} compact />
         <MetricTile label="VaR" value={formatPct(consensus.var95)} tone="risk" onExplain={onMetricExplain} compact />
         <MetricTile label="Expected Shortfall" value={formatPct(consensus.expected_shortfall)} tone="risk" onExplain={onMetricExplain} compact />
@@ -598,7 +599,7 @@ function ConsensusView({
         <ShieldCheck className="h-5 w-5 text-teal" aria-hidden="true" />
         <h2 className="text-base font-semibold">Final Verdict</h2>
       </div>
-      <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
+      <div className="metric-panels">
         <div className="rounded-md border border-line bg-panel p-5">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <Badge className="border-teal/40 text-teal">{consensus.outlook}</Badge>
@@ -616,7 +617,7 @@ function ConsensusView({
             </div>
           ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="metric-grid">
           <MetricTile label="Probability Positive" value={formatProb(consensus.estimated_prob_positive)} onExplain={onMetricExplain} />
           <MetricTile label="VaR" value={formatPct(consensus.var95)} tone="risk" onExplain={onMetricExplain} />
           <MetricTile label="Expected Shortfall" value={formatPct(consensus.expected_shortfall)} tone="risk" onExplain={onMetricExplain} />
@@ -647,7 +648,7 @@ function ConsensusMetricsPanel({
   return (
     <div className="mt-4 rounded-md border border-line bg-panel p-4">
       <h3 className="mb-3 text-sm font-semibold">Consensus Metrics</h3>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="metric-grid metric-grid-three">
         {tiles.map(([label, value]) => (
           <MetricTile key={label} label={label} value={value} compact onExplain={onMetricExplain} />
         ))}
@@ -683,7 +684,7 @@ function HistoricalAnalogsView({
         <BarChart3 className="h-5 w-5 text-teal" aria-hidden="true" />
         <h3 className="text-sm font-semibold">Historical Analog Engine</h3>
       </div>
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="metric-panels">
         {analysis.historical_analogs.map((analog) => (
           <article key={`${analog.start_date}-${analog.end_date}`} className="rounded-md border border-line bg-panel p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -693,7 +694,7 @@ function HistoricalAnalogsView({
               </Badge>
             </div>
             <p className="text-sm leading-6 text-body-secondary">{analog.narrative}</p>
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="metric-grid mt-3">
               <MetricTile label="Afterward Return" value={formatPct(analog.subsequent_return)} compact onExplain={onMetricExplain} />
               <MetricTile label="Afterward Vol" value={formatPct(analog.subsequent_volatility)} compact onExplain={onMetricExplain} />
             </div>
@@ -778,7 +779,7 @@ function ModelCards({
         <SlidersHorizontal className="h-5 w-5 text-teal" aria-hidden="true" />
         <h2 className="text-base font-semibold">Individual Model Analyses</h2>
       </div>
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="metric-panels">
         {results.map((result) => (
           <details key={result.model} className="group rounded-md border border-line bg-panel open:bg-panel2">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4">
@@ -789,7 +790,7 @@ function ModelCards({
               <ChevronDown className="h-5 w-5 shrink-0 text-muted transition group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="border-t border-line p-4">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="metric-grid">
                 <MetricTile label="Expected Return" value={formatPct(result.expected_return)} compact onExplain={onMetricExplain} />
                 <MetricTile label="VaR" value={formatPct(result.var95)} tone="risk" compact onExplain={onMetricExplain} />
                 <MetricTile label="Expected Shortfall" value={formatPct(result.expected_shortfall)} tone="risk" compact onExplain={onMetricExplain} />
