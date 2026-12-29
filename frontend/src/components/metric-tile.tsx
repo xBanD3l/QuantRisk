@@ -22,14 +22,10 @@ export function MetricTile({
   const glossary = glossaryForLabel(label);
 
   return (
-    <div className={cn("rounded-md border border-line bg-panel p-4", compact && "p-3", className)}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-xs uppercase text-muted">{label}</p>
-        {glossary ? (
-          <span className="group/info shrink-0">
-            <MetricInfo entry={glossary} />
-          </span>
-        ) : null}
+    <div className={cn("min-w-0 flex-[1_1_12rem] rounded-md border border-line bg-panel p-4", compact && "p-3", className)}>
+      <div className="flex min-h-5 items-center justify-between gap-2">
+        <p className="min-w-0 break-words text-xs uppercase text-muted">{label}</p>
+        {glossary ? <MetricInfo entry={glossary} className="shrink-0" /> : null}
       </div>
       <p
         className={cn(

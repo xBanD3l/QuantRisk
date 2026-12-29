@@ -34,7 +34,7 @@ npm run dev
 
 Open http://localhost:3000.
 
-On Windows, double-click `Run Quant Committee AI.bat`.
+On Windows, double-click `Run QuantRisk.bat`.
 
 ## Structure
 
@@ -46,3 +46,5 @@ On Windows, double-click `Run Quant Committee AI.bat`.
 - Live market data uses `yfinance` when available. If a ticker cannot be fetched, the backend creates deterministic synthetic market history so the workstation remains demoable offline.
 - AI providers are pluggable. Without a user API key, the committee uses a local deterministic moderator grounded in the quant outputs.
 - Forecasts are persisted under `backend/data/forecasts.json` for later calibration and performance tracking.
+
+QuantRisk is licensed under [AGPL-3.0](LICENSE).

@@ -34,7 +34,7 @@ function Start-AppProcess {
 }
 
 Write-Host ""
-Write-Host "Quant Committee AI launcher" -ForegroundColor Cyan
+Write-Host "QuantRisk launcher" -ForegroundColor Cyan
 Write-Host "Project: $Root"
 Write-Host ""
 
@@ -85,7 +85,7 @@ if (Test-BackendReady) {
         Write-Host "Starting backend on http://127.0.0.1:8000" -ForegroundColor Green
     }
     Start-AppProcess `
-        -Title "Quant Committee AI - Backend" `
+        -Title "QuantRisk - Backend" `
         -Command "Set-Location '$Root'; & '$BackendPython' -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload *> '$BackendLog'"
 }
 
@@ -94,7 +94,7 @@ if (Test-Port 3000) {
 } else {
     Write-Host "Starting frontend on http://localhost:3000" -ForegroundColor Green
     Start-AppProcess `
-        -Title "Quant Committee AI - Frontend" `
+        -Title "QuantRisk - Frontend" `
         -Command "Set-Location '$Frontend'; npm.cmd run dev -- --port 3000 *> '$FrontendLog'"
 }
 
